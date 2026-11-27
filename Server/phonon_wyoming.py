@@ -167,15 +167,20 @@ async def main() -> None:
 
     server = AsyncServer.from_uri(args.uri)
     lock = asyncio.Lock()
-    stop = asyncio.Event()
-    loop = asyncio.get_running_loop()
-    for sig in (signal.SIGINT, signal.SIGTERM):
-        loop.add_signal_handler(sig, stop.set)
 
     _LOGGER.info("Ready on %s (%d voices)", args.uri, len(voices))
     run = asyncio.create_task(server.run(partial(PhononHandler, info, tts, lock, args)))
-    await stop.wait()
-    run.cancel()
+
+    # SIGTERM is handled by wyoming's AsyncServer.run itself (it registers its own
+    # loop signal handler and closes the server, which ends `run`). Registering our
+    # own SIGTERM handler here would be replaced by that one, and waiting on an event
+    # of ours would then block forever (process lingered with its port closed).
+    # Only Ctrl-C (SIGINT) is ours.
+    asyncio.get_running_loop().add_signal_handler(signal.SIGINT, run.cancel)
+    try:
+        await run
+    except asyncio.CancelledError:
+        pass
     _LOGGER.info("Stopped")
 
 

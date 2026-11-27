@@ -70,6 +70,16 @@ data:
     voice: Nele
 ```
 
+**Für HomePods/AirPlay immer `preferred_format: wav` setzen**: Home Assistants
+Wiedergabe über pyatv kann Dateien über 56 KiB sonst nicht dekodieren (bei MP3 etwa ab 6 Sekunden
+Sprache, `HTTP 500`/`DecodeError`).
+
+```yaml
+  options:
+    voice: Nele
+    preferred_format: wav
+```
+
 Läuft Home Assistant auf einem anderen Rechner, in den Einstellungen „Erreichbar für: Alle
 Geräte im Netz“ wählen — der Dienst hat **keine Authentifizierung**.
 

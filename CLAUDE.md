@@ -53,6 +53,15 @@ CODESIGN_IDENTITY="nicx Selfsign" ./Scripts/make-app.sh   # NIE ad-hoc
 
 - App **nicht aus der Sandbox/headless starten** (Port 10210, Geister-Instanz) — der Nutzer startet sie selbst.
 - Kein Auth im Wyoming-Protokoll → Bind `0.0.0.0` nur bewusst.
-- Home Assistant: Wiedergabe auf HomePods läuft über pyatv/miniaudio. Von HA gelieferte
-  Streaming-WAV hat einen Kopf mit Datenlänge 0 (kann stumm bleiben), HA-MP3 aus manchen Texten
-  scheitert mit `DecodeError`. Bei Ansageproblemen die Ausgabe prüfen, nicht nur den HTTP-Status.
+- **Home Assistant → HomePod (gemessen, nicht geraten):** Die Wiedergabe läuft über pyatv. Dessen
+  `open_source` (`raop/audio_source.py`) wirft `DecodeError` bei jeder Audiodatei **> 56 KiB**
+  (57.344 B), außer bei WAV: MP3, Ogg, Opus und FLAC scheitern (MP3 ≈ 6 s Sprache), unabhängig
+  von der TTS-Engine. Deshalb in `tts.speak` immer `options: {preferred_format: wav}` setzen. Der
+  Kopf der von HA gestreamten WAV hat Datenlänge 0, pyatv liest sie trotzdem vollständig (42 s
+  getestet). Reproduzierbar ohne Gerät: `open_source(url, 44100, 2, 2)` mit dem HA-venv-Python
+  gegen eine `/api/tts_get_url`-URL. Der Player-Zustand des HomePods bleibt immer `idle` und taugt
+  nicht als Nachweis.
+- **SIGTERM:** `wyoming.server.AsyncServer.run` registriert selbst einen SIGTERM-Handler und
+  beendet damit `run`. Einen eigenen SIGTERM-Handler daneben anzulegen ist wirkungslos (wird ersetzt);
+  wer dann auf ein eigenes Stopp-Ereignis wartet, hängt mit geschlossenem Port weiter. Das Skript
+  wartet deshalb direkt auf `server.run`; nur SIGINT ist eigen.
